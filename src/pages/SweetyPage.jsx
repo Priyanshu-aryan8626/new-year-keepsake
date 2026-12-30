@@ -8,6 +8,7 @@ import BestPicksGallery from '../components/sweety/BestPicksGallery.jsx';
 import Timeline2021To2027 from '../components/sweety/Timeline2021To2027.jsx';
 import LoveCardDeck from '../components/sweety/LoveCardDeck.jsx';
 import SealedLoveLetter from '../components/sweety/SealedLoveLetter.jsx';
+import VoiceNotePlayer from '../components/sweety/VoiceNotePlayer.jsx';
 import VideoSpotlight from '../components/sweety/VideoSpotlight.jsx';
 import SweetyReplyBox from '../components/sweety/SweetyReplyBox.jsx';
 
@@ -260,6 +261,11 @@ export default function SweetyPage() {
 
         <RoseGoldDivider />
 
+        {/* Personalized Voice Note Player */}
+        <VoiceNotePlayer />
+
+        <RoseGoldDivider />
+
         {/* Video Spotlight */}
         <VideoSpotlight />
 
@@ -271,7 +277,10 @@ export default function SweetyPage() {
         {/* Quiet, self-contained poetic footer */}
         <footer className="relative z-10 max-w-2xl mx-auto px-6 pt-12 pb-16 text-center">
           <RoseGoldDivider />
-          <p className="mt-8 font-heading italic text-sm sm:text-base text-roseGold-200/75 tracking-wide">
+          <p className="mt-8 font-script text-3xl sm:text-4xl text-rose-gold-gradient leading-snug drop-shadow-[0_0_24px_rgba(248,220,214,0.3)]">
+            I love you always and I miss you, Radha ji. — Panda 🐼
+          </p>
+          <p className="mt-3 font-heading italic text-sm sm:text-base text-roseGold-200/75 tracking-wide">
             2021 → 2027 · Always wishing for your smile.
           </p>
         </footer>

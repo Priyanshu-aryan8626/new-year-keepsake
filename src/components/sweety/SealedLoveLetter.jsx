@@ -228,6 +228,11 @@ export default function SealedLoveLetter() {
                     aur wahi pyari muskaan lekar aaye—jo door se bhi mera din bana deti hai.
                   </p>
 
+                  <p className="font-heading italic text-base sm:text-[17px] text-velvet-700 leading-relaxed pt-1">
+                    I love you always, Radha ji… and I miss you. No matter how far Bangalore is
+                    from Jharkhand, mera dil hamesha tumhare paas hi rahega.
+                  </p>
+
                   <div className="pt-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-roseGold-400/25">
                     <div>
                       <p className="font-script text-3xl sm:text-4xl text-velvet-700 leading-snug">

@@ -78,14 +78,22 @@ export default function ReplyForm({
   };
 
   return (
-    <div className="mt-8 pt-6 border-t border-white/15">
-      <h3 className="font-heading text-lg sm:text-xl text-white/95 mb-1">
-        Send a reply back
-      </h3>
-      <p className="text-xs sm:text-sm text-white/75 mb-4 leading-relaxed">
-        Please don&apos;t just reply &apos;Happy New Year&apos; back—write something real from
-        yourself, even a short memory or thought.
-      </p>
+    <div className="rounded-[26px] border border-white/18 bg-black/30 backdrop-blur-xl p-6 sm:p-8 shadow-[0_20px_55px_rgba(0,0,0,0.45)]">
+      <div className="text-center mb-5">
+        <p
+          className="text-[11px] uppercase tracking-[0.28em] mb-2 opacity-85"
+          style={{ color: accentColor }}
+        >
+          Write Back
+        </p>
+        <h3 className="font-heading text-xl sm:text-2xl text-white font-semibold mb-2">
+          Send a reply back
+        </h3>
+        <p className="text-xs sm:text-sm text-white/80 leading-relaxed max-w-md mx-auto">
+          Please don&apos;t just reply &apos;Happy New Year&apos; back—write something real from
+          yourself, even a short memory or thought.
+        </p>
+      </div>
 
       <AnimatePresence mode="wait">
         {sentState ? (
@@ -94,14 +102,14 @@ export default function ReplyForm({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md p-5 text-center"
+            className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md p-6 text-center"
           >
             <CheckCircle2
-              className="w-8 h-8 mx-auto mb-2.5"
+              className="w-9 h-9 mx-auto mb-3"
               style={{ color: accentColor }}
             />
             <p className="text-sm sm:text-base text-white/95 font-medium">
-              Sent! Thank you for replying.
+              Sent! Thank you for replying with something real.
             </p>
             {sentState.simulated && (
               <p className="mt-2.5 text-xs text-white/65 leading-relaxed">
@@ -115,7 +123,7 @@ export default function ReplyForm({
             <button
               type="button"
               onClick={() => setSentState(null)}
-              className="mt-4 text-xs uppercase tracking-[0.2em] text-white/70 hover:text-white transition"
+              className="mt-4 min-h-[44px] px-4 text-xs uppercase tracking-[0.2em] text-white/75 hover:text-white transition"
             >
               Send another note
             </button>
@@ -127,7 +135,7 @@ export default function ReplyForm({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onSubmit={handleSubmit}
-            className="space-y-3"
+            className="space-y-3.5"
             noValidate
           >
             <input
@@ -135,39 +143,47 @@ export default function ReplyForm({
               value={senderName}
               onChange={(e) => setSenderName(e.target.value)}
               placeholder="Your name"
-              className="w-full rounded-xl border border-white/20 bg-black/25 px-4 py-2.5 text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-white/45 transition"
+              className="w-full min-h-[44px] rounded-xl border border-white/20 bg-black/30 px-4 py-2.5 text-sm sm:text-[15px] text-white placeholder:text-white/45 focus:outline-none focus:border-white/50 transition"
             />
             <textarea
-              rows={3}
+              rows={4}
               value={message}
               onChange={(e) => {
                 setMessage(e.target.value);
                 if (error) setError('');
               }}
-              placeholder="Write your New Year wish or reply..."
-              className="w-full resize-none rounded-xl border border-white/20 bg-black/25 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-white/45 transition"
+              placeholder="Write your New Year wish, memory, or honest thought..."
+              className="w-full resize-none rounded-xl border border-white/20 bg-black/30 px-4 py-3 text-sm sm:text-[15px] text-white placeholder:text-white/45 focus:outline-none focus:border-white/50 leading-relaxed transition"
             />
 
-            {error && <p className="text-xs text-rose-200">{error}</p>}
+            {error && (
+              <p className="text-xs sm:text-sm text-rose-200 text-center leading-relaxed px-1">
+                {error}
+              </p>
+            )}
 
-            <button
-              type="submit"
-              disabled={isSending}
-              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full text-sm font-medium text-slate-950 transition hover:opacity-90 disabled:opacity-70"
-              style={{ backgroundColor: accentColor }}
-            >
-              {isSending ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Sending...</span>
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  <span>Send Reply</span>
-                </>
-              )}
-            </button>
+            <div className="pt-1 flex justify-center">
+              <motion.button
+                type="submit"
+                disabled={isSending}
+                whileHover={{ scale: isSending ? 1 : 1.03 }}
+                whileTap={{ scale: isSending ? 1 : 0.97 }}
+                className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-8 py-2.5 rounded-full text-sm sm:text-[15px] font-medium text-slate-950 shadow-lg transition hover:opacity-95 disabled:opacity-70"
+                style={{ backgroundColor: accentColor }}
+              >
+                {isSending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Sending...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    <span>Send Reply</span>
+                  </>
+                )}
+              </motion.button>
+            </div>
           </motion.form>
         )}
       </AnimatePresence>
