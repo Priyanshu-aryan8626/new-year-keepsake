@@ -355,7 +355,7 @@ export default function PhotoMemoryGallery() {
                 closeLightbox();
               }}
               aria-label="Close lightbox"
-              className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-roseGold-100 border border-roseGold-200/30 backdrop-blur-md transition"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-roseGold-100 border border-roseGold-200/30 backdrop-blur-md transition"
             >
               <X className="w-5 h-5" />
             </button>
@@ -433,7 +433,7 @@ export default function PhotoMemoryGallery() {
                     type="button"
                     onClick={goPrev}
                     aria-label="Previous photo"
-                    className="p-2 rounded-full bg-velvet-700/10 text-velvet-700 active:scale-95 transition"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-velvet-700/10 text-velvet-700 active:scale-95 transition"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
@@ -442,7 +442,7 @@ export default function PhotoMemoryGallery() {
                     type="button"
                     onClick={goNext}
                     aria-label="Next photo"
-                    className="p-2 rounded-full bg-velvet-700/10 text-velvet-700 active:scale-95 transition"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-velvet-700/10 text-velvet-700 active:scale-95 transition"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>

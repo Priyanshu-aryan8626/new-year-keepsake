@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { ChevronDown, Heart, Sparkles } from 'lucide-react';
 import FloatingHeartsRoses from '../components/sweety/FloatingHeartsRoses.jsx';
 import PhotoMemoryGallery from '../components/sweety/PhotoMemoryGallery.jsx';
+import BestPicksGallery from '../components/sweety/BestPicksGallery.jsx';
 import Timeline2021To2027 from '../components/sweety/Timeline2021To2027.jsx';
 import LoveCardDeck from '../components/sweety/LoveCardDeck.jsx';
 import SealedLoveLetter from '../components/sweety/SealedLoveLetter.jsx';
@@ -167,7 +168,7 @@ export default function SweetyPage() {
                 onClick={handleOpenCurtain}
                 whileHover={{ scale: 1.045 }}
                 whileTap={{ scale: 0.97 }}
-                className="mt-10 group relative inline-flex items-center gap-2.5 px-9 py-3.5 rounded-full font-medium text-sm sm:text-base tracking-wide text-velvet-900 bg-rose-gold-gradient shadow-[0_0_32px_rgba(224,150,134,0.55),0_10px_28px_rgba(0,0,0,0.45)] hover:shadow-[0_0_46px_rgba(248,220,214,0.85),0_12px_34px_rgba(0,0,0,0.5)] transition-shadow duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-roseGold-100"
+                className="mt-10 min-h-[48px] group relative inline-flex items-center gap-2.5 px-9 py-3.5 rounded-full font-medium text-sm sm:text-base tracking-wide text-velvet-900 bg-rose-gold-gradient shadow-[0_0_32px_rgba(224,150,134,0.55),0_10px_28px_rgba(0,0,0,0.45)] hover:shadow-[0_0_46px_rgba(248,220,214,0.85),0_12px_34px_rgba(0,0,0,0.5)] transition-shadow duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-roseGold-100"
               >
                 <Sparkles className="w-4 h-4 text-velvet-800 group-hover:rotate-12 transition-transform" />
                 <span>Open With Love</span>
@@ -197,9 +198,13 @@ export default function SweetyPage() {
               <Heart className="w-3.5 h-3.5 fill-roseGold-300/70 text-roseGold-200" />
             </p>
 
-            <h1 className="font-script text-6xl sm:text-7xl md:text-8xl lg:text-[92px] text-rose-gold-gradient leading-[1.08] drop-shadow-[0_8px_32px_rgba(224,150,134,0.3)]">
-              Happy New Year 2027, Sweety
+            <h1 className="font-script text-[54px] sm:text-7xl md:text-8xl lg:text-[92px] text-rose-gold-gradient leading-[1.08] drop-shadow-[0_8px_32px_rgba(224,150,134,0.3)]">
+              Happy New Year 2027, Sweetu
             </h1>
+
+            <p className="mt-3 font-heading text-xs sm:text-sm uppercase tracking-[0.28em] text-roseGold-200/85">
+              For My Radha ji · 2021 → 2027
+            </p>
 
             <p className="mt-6 font-heading italic text-lg sm:text-xl md:text-2xl text-roseGold-100/90 max-w-2xl mx-auto leading-relaxed">
               Six years ago my world grew softer, brighter, and endlessly warmer the moment you
@@ -235,6 +240,11 @@ export default function SweetyPage() {
 
         <RoseGoldDivider />
 
+        {/* My Best Picks of Radha ji */}
+        <BestPicksGallery />
+
+        <RoseGoldDivider />
+
         {/* Emotional Timeline (2021–2027) */}
         <Timeline2021To2027 />
 
@@ -255,7 +265,7 @@ export default function SweetyPage() {
 
         <RoseGoldDivider />
 
-        {/* Sweety's Personal Reply Box */}
+        {/* Sweetu's Personal Reply Box */}
         <SweetyReplyBox />
 
         {/* Quiet, self-contained poetic footer */}

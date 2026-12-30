@@ -58,7 +58,7 @@ export default function SweetyReplyBox() {
 
     setIsSending(true);
     const result = await sendReplyEmail({
-      senderName: 'Sweety (Radha ji)',
+      senderName: 'Sweetu (Radha ji)',
       sourcePage: '/radhaji',
       message: trimmed,
     });
@@ -89,8 +89,8 @@ export default function SweetyReplyBox() {
       >
         {/* Heartfelt Intro */}
         <div className="text-center mb-8">
-          <p className="text-xs uppercase tracking-[0.32em] text-roseGold-300/85 mb-3">
-            Chapter VI · Just Between Us
+          <p className="text-xs uppercase tracking-[0.28em] sm:tracking-[0.32em] text-roseGold-300/85 mb-3">
+            Chapter VII · Just Between Us
           </p>
           <h2 className="font-script text-5xl sm:text-[54px] text-rose-gold-gradient leading-tight">
             One Last Thing, Radha ji...
@@ -138,7 +138,7 @@ export default function SweetyReplyBox() {
               <button
                 type="button"
                 onClick={() => setSentState(null)}
-                className="mt-6 text-xs uppercase tracking-[0.24em] text-roseGold-300/80 hover:text-roseGold-100 transition"
+                className="mt-6 min-h-[44px] px-4 text-xs uppercase tracking-[0.24em] text-roseGold-300/80 hover:text-roseGold-100 transition"
               >
                 Write another note
               </button>
@@ -201,7 +201,7 @@ export default function SweetyReplyBox() {
                   disabled={isSending}
                   whileHover={{ scale: isSending ? 1 : 1.03 }}
                   whileTap={{ scale: isSending ? 1 : 0.97 }}
-                  className="inline-flex items-center gap-2.5 px-8 py-3 rounded-full text-sm sm:text-[15px] font-medium text-velvet-900 bg-rose-gold-gradient shadow-[0_0_28px_rgba(224,150,134,0.45),0_10px_24px_rgba(0,0,0,0.4)] hover:shadow-[0_0_40px_rgba(248,220,214,0.72),0_12px_30px_rgba(0,0,0,0.48)] disabled:opacity-75 transition-all"
+                  className="min-h-[48px] inline-flex items-center gap-2.5 px-8 py-3 rounded-full text-sm sm:text-[15px] font-medium text-velvet-900 bg-rose-gold-gradient shadow-[0_0_28px_rgba(224,150,134,0.45),0_10px_24px_rgba(0,0,0,0.4)] hover:shadow-[0_0_40px_rgba(248,220,214,0.72),0_12px_30px_rgba(0,0,0,0.48)] disabled:opacity-75 transition-all"
                 >
                   {isSending ? (
                     <>
