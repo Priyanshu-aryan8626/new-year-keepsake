@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  AlertTriangle,
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   ImagePlus,
   Link2,
+  Loader2,
   Plus,
   Sparkles,
-  Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
 import { ANIMATION_PRESETS, getPresetById } from '../components/animations/presets.js';
 import {
@@ -19,7 +23,54 @@ import {
   saveRecentLink,
 } from '../utils/linkGenerator.js';
 
+const MAX_IMAGE_DIM = 720;
+const JPEG_QUALITY = 0.72;
+const LONG_URL_WARNING_THRESHOLD = 24000;
+
+/**
+ * Compresses an uploaded image client-side via HTML5 Canvas so it fits
+ * neatly inside a shareable URL without any backend or file hosting.
+ */
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read selected image.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Unsupported or corrupted image file.'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > MAX_IMAGE_DIM || height > MAX_IMAGE_DIM) {
+          if (width >= height) {
+            height = Math.round((height * MAX_IMAGE_DIM) / width);
+            width = MAX_IMAGE_DIM;
+          } else {
+            width = Math.round((width * MAX_IMAGE_DIM) / height);
+            height = MAX_IMAGE_DIM;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas compression unavailable on this device.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+        resolve(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function CreatorDashboard() {
+  const fileInputRef = useRef(null);
+
   const [rotationInfo, setRotationInfo] = useState(() =>
     getNextRotationPreset(ANIMATION_PRESETS)
   );
@@ -27,7 +78,9 @@ export default function CreatorDashboard() {
   const [fromName, setFromName] = useState('Priyanshu');
   const [message, setMessage] = useState('');
   const [imageInput, setImageInput] = useState('');
+  const [showUrlInput, setShowUrlInput] = useState(false);
   const [images, setImages] = useState([]);
+  const [isCompressing, setIsCompressing] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState(rotationInfo.preset.id);
   const [isManualOverride, setIsManualOverride] = useState(false);
 
@@ -44,7 +97,34 @@ export default function CreatorDashboard() {
 
   const activePreset = getPresetById(selectedPresetId);
 
-  const handleAddImage = () => {
+  const handleGalleryUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = ''; // allow re-selecting same photo
+    if (files.length === 0) return;
+
+    setFormError('');
+    setIsCompressing(true);
+
+    try {
+      const compressed = [];
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        const dataUrl = await compressImageFile(file);
+        compressed.push(dataUrl);
+      }
+      if (compressed.length > 0) {
+        setImages((prev) => [...prev, ...compressed]);
+      } else {
+        setFormError('Please select valid image files from your gallery.');
+      }
+    } catch (err) {
+      setFormError(err?.message || 'Could not process one of the selected photos.');
+    } finally {
+      setIsCompressing(false);
+    }
+  };
+
+  const handleAddImageUrl = () => {
     const trimmed = imageInput.trim();
     if (!trimmed) return;
     if (!/^https?:\/\//i.test(trimmed)) {
@@ -126,6 +206,8 @@ export default function CreatorDashboard() {
     window.setTimeout(() => setCopiedKey((prev) => (prev === key ? '' : prev)), 2200);
   };
 
+  const isUrlVeryLong = generatedUrl.length > LONG_URL_WARNING_THRESHOLD;
+
   return (
     <div className="min-h-screen bg-[#0b0d14] text-slate-100 relative overflow-x-hidden">
       {/* Subtle ambient background glow */}
@@ -138,9 +220,9 @@ export default function CreatorDashboard() {
         }}
       />
 
-      <main className="relative z-10 max-w-4xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
+      <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 py-10 sm:py-16">
         {/* Header */}
-        <header className="mb-10 text-center sm:text-left">
+        <header className="mb-8 sm:mb-10 text-center sm:text-left">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs uppercase tracking-[0.22em] text-indigo-300 mb-4">
             <Sparkles className="w-3.5 h-3.5" />
             New Year 2027 Card Studio
@@ -158,7 +240,7 @@ export default function CreatorDashboard() {
           {/* Main Form */}
           <form
             onSubmit={handleCreateLink}
-            className="lg:col-span-2 rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-6 sm:p-8 shadow-2xl space-y-6"
+            className="lg:col-span-2 rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-5 sm:p-8 shadow-2xl space-y-6"
           >
             {/* Auto-assigned rotation badge */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/25 bg-indigo-500/10 px-4 py-3">
@@ -195,7 +277,7 @@ export default function CreatorDashboard() {
                   value={toName}
                   onChange={(e) => setToName(e.target.value)}
                   placeholder="e.g. Aarav"
-                  className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 transition"
+                  className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 transition"
                 />
               </div>
 
@@ -208,7 +290,7 @@ export default function CreatorDashboard() {
                   value={fromName}
                   onChange={(e) => setFromName(e.target.value)}
                   placeholder="Priyanshu"
-                  className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 transition"
+                  className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 transition"
                 />
               </div>
             </div>
@@ -234,7 +316,7 @@ export default function CreatorDashboard() {
               <select
                 value={selectedPresetId}
                 onChange={handlePresetChange}
-                className="w-full rounded-xl border border-white/15 bg-[#121521] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400 transition"
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#121521] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400 transition"
               >
                 {ANIMATION_PRESETS.map((preset) => (
                   <option key={preset.id} value={preset.id}>
@@ -245,64 +327,130 @@ export default function CreatorDashboard() {
               <p className="mt-1.5 text-xs text-slate-400">{activePreset.description}</p>
             </div>
 
-            {/* Add Photos (URLs) — photos only for friend cards */}
-            <div>
-              <label className="block text-xs uppercase tracking-[0.18em] text-slate-300 mb-2">
-                Add Photos (URLs)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  value={imageInput}
-                  onChange={(e) => setImageInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddImage();
-                    }
-                  }}
-                  placeholder="https://..."
-                  className="flex-1 rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 transition"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddImage}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm text-white transition shrink-0"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span className="hidden sm:inline">Add Photo URL</span>
-                </button>
+            {/* Add Photos (Direct Gallery Upload + Optional URL) */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs uppercase tracking-[0.18em] text-slate-300">
+                  Add Photos (Gallery or URLs)
+                </label>
+                {images.length > 0 && (
+                  <span className="text-[11px] text-indigo-300">
+                    {images.length} {images.length === 1 ? 'photo' : 'photos'} added
+                  </span>
+                )}
               </div>
 
+              {/* Hidden native gallery picker */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleGalleryUpload}
+                className="hidden"
+              />
+
+              {/* Prominent mobile-first gallery upload button */}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isCompressing}
+                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-2xl border border-indigo-400/45 bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-[0.99] px-5 py-3 text-sm font-medium text-indigo-100 transition disabled:opacity-70"
+              >
+                {isCompressing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Optimizing photos...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4" />
+                    <span>Upload Photos from Gallery</span>
+                  </>
+                )}
+              </button>
+
+              <p className="text-xs text-slate-400 leading-relaxed flex items-start gap-1.5">
+                <ImagePlus className="w-3.5 h-3.5 mt-0.5 shrink-0 text-slate-500" />
+                <span>
+                  Tip: 1–3 photos keep your shareable link short and fast on WhatsApp. Photos are
+                  automatically compressed before creating the link.
+                </span>
+              </p>
+
+              {/* Secondary collapsible Image URL option */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowUrlInput((prev) => !prev)}
+                  className="min-h-[44px] inline-flex items-center gap-1.5 text-xs text-indigo-300 hover:text-indigo-200 transition"
+                >
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform ${showUrlInput ? 'rotate-180' : ''}`}
+                  />
+                  <span>Or paste an image URL</span>
+                </button>
+
+                <AnimatePresence>
+                  {showUrlInput && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pt-2 flex gap-2">
+                        <input
+                          type="url"
+                          value={imageInput}
+                          onChange={(e) => setImageInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddImageUrl();
+                            }
+                          }}
+                          placeholder="https://..."
+                          className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 transition"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddImageUrl}
+                          className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm text-white transition shrink-0"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Add</span>
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Instant Thumbnail Previews */}
               {images.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {images.map((url, idx) => (
+                <div className="pt-1 grid grid-cols-3 sm:grid-cols-4 gap-3">
+                  {images.map((src, idx) => (
                     <div
-                      key={`${url}-${idx}`}
-                      className="relative group rounded-xl overflow-hidden border border-white/15 bg-black/40 aspect-square"
+                      key={`${idx}-${src.slice(0, 24)}`}
+                      className="relative rounded-2xl overflow-hidden border border-white/15 bg-black/40 aspect-square"
                     >
                       <img
-                        src={url}
-                        alt={`Attachment ${idx + 1}`}
+                        src={src}
+                        alt={`Uploaded photo ${idx + 1}`}
                         className="w-full h-full object-cover"
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveImage(idx)}
-                        aria-label="Remove photo"
-                        className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 text-rose-200 hover:bg-rose-600 hover:text-white transition"
+                        aria-label={`Remove photo ${idx + 1}`}
+                        className="absolute top-1.5 right-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full bg-black/75 text-white hover:bg-rose-600 transition shadow"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
                   ))}
                 </div>
-              )}
-              {images.length === 0 && (
-                <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-500">
-                  <ImagePlus className="w-3.5 h-3.5" />
-                  Photos only — paste one or more direct image links to include clean photo cards.
-                </p>
               )}
             </div>
 
@@ -310,7 +458,8 @@ export default function CreatorDashboard() {
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-medium py-3 px-6 text-sm sm:text-base shadow-lg shadow-indigo-500/25 transition"
+              disabled={isCompressing}
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-medium py-3 px-6 text-sm sm:text-base shadow-lg shadow-indigo-500/25 transition disabled:opacity-70"
             >
               <Link2 className="w-4 h-4" />
               Create Shareable Link
@@ -328,14 +477,26 @@ export default function CreatorDashboard() {
                   <p className="text-xs uppercase tracking-[0.2em] text-emerald-300 font-medium">
                     Link Ready to Share
                   </p>
-                  <div className="rounded-xl bg-black/40 border border-white/10 px-3 py-2.5 text-xs text-slate-200 break-all font-mono">
+
+                  {isUrlVeryLong && (
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-300/35 bg-amber-500/15 px-3 py-2.5 text-xs text-amber-100 leading-relaxed">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+                      <span>
+                        This link is getting long ({Math.round(generatedUrl.length / 1000)}k
+                        chars). Removing 1–2 photos will make it shorter and safer to share on
+                        WhatsApp.
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="rounded-xl bg-black/40 border border-white/10 px-3 py-2.5 text-xs text-slate-200 break-all max-h-24 overflow-y-auto font-mono">
                     {generatedUrl}
                   </div>
                   <div className="flex flex-wrap gap-3">
                     <button
                       type="button"
                       onClick={() => copyText(generatedUrl, 'main')}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-400 text-slate-950 text-xs sm:text-sm font-medium hover:bg-emerald-300 transition"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-full bg-emerald-400 text-slate-950 text-xs sm:text-sm font-medium hover:bg-emerald-300 transition"
                     >
                       {copiedKey === 'main' ? (
                         <>
@@ -353,7 +514,7 @@ export default function CreatorDashboard() {
                       href={generatedUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 text-xs sm:text-sm text-white transition"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 text-xs sm:text-sm text-white transition"
                     >
                       <ExternalLink className="w-4 h-4" />
                       Preview Card
@@ -365,7 +526,7 @@ export default function CreatorDashboard() {
           </form>
 
           {/* Recent Links Sidebar */}
-          <aside className="rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-6 shadow-xl">
+          <aside className="rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-5 sm:p-6 shadow-xl">
             <h2 className="font-heading text-lg font-semibold text-white mb-1">Recent Links</h2>
             <p className="text-xs text-slate-400 mb-4">
               Saved locally in this browser ({rotationInfo.currentCount} created total).
@@ -379,24 +540,24 @@ export default function CreatorDashboard() {
               <ul className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
                 {recentLinks.map((item, idx) => (
                   <li
-                    key={`${item.url}-${idx}`}
-                    className="rounded-2xl border border-white/10 bg-black/25 p-3.5 space-y-2"
+                    key={`${item.url.slice(0, 40)}-${idx}`}
+                    className="rounded-2xl border border-white/10 bg-black/25 p-3.5"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-medium text-white">{item.toName}</p>
-                        <p className="text-[11px] text-slate-400">{item.presetName}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-white truncate">{item.toName}</p>
+                        <p className="text-[11px] text-slate-400 truncate">{item.presetName}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => copyText(item.url, `recent-${idx}`)}
                         aria-label={`Copy link for ${item.toName}`}
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition"
+                        className="min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 transition"
                       >
                         {copiedKey === `recent-${idx}` ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-300" />
+                          <Check className="w-4 h-4 text-emerald-300" />
                         ) : (
-                          <Copy className="w-3.5 h-3.5" />
+                          <Copy className="w-4 h-4" />
                         )}
                       </button>
                     </div>
