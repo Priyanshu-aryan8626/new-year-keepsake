@@ -11,6 +11,7 @@ import SealedLoveLetter from '../components/sweety/SealedLoveLetter.jsx';
 import VoiceNotePlayer from '../components/sweety/VoiceNotePlayer.jsx';
 import VideoSpotlight from '../components/sweety/VideoSpotlight.jsx';
 import SweetyReplyBox from '../components/sweety/SweetyReplyBox.jsx';
+import FloatingFlowerGarden from '../components/sweety/FloatingFlowerGarden.jsx';
 
 /**
  * Automatically loads the first image dropped into src/assets/sweety/hero/
@@ -322,6 +323,9 @@ export default function SweetyPage() {
             2021 → 2027 · Always wishing for your smile.
           </p>
         </footer>
+
+        {/* Grand Finale: Three.js Floating Flower Garden */}
+        <FloatingFlowerGarden />
       </main>
     </div>
   );
