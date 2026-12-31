@@ -14,13 +14,13 @@ import {
 import AnimationEngine from '../components/animations/AnimationEngine.jsx';
 import { getPresetById } from '../components/animations/presets.js';
 import ReplyForm from '../components/shared/ReplyForm.jsx';
-import { decodeCardData } from '../utils/linkGenerator.js';
+import { decodeCardPayload } from '../utils/cardCodec.js';
 
 const POLAROID_TILTS = [-2.6, 2.2, -1.8, 2.5, -2.1, 1.9];
 
 export default function CardViewer() {
   const { id } = useParams();
-  const cardData = useMemo(() => decodeCardData(id), [id]);
+  const cardData = useMemo(() => decodeCardPayload(id), [id]);
 
   const [isOpened, setIsOpened] = useState(false);
   const [isLetterOpen, setIsLetterOpen] = useState(false);
