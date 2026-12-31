@@ -5,7 +5,7 @@ import { RotateCcw, Sparkles } from 'lucide-react';
 
 /**
  * Automatically loads her hero photo from src/assets/sweety/hero/
- * (picks hero.jpeg or the first image found) to morph into floating petals.
+ * (prefers hero.jpeg or the first image found) to morph into floating petals.
  */
 const heroModules = import.meta.glob(
   '../../assets/sweety/hero/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}',
@@ -22,7 +22,6 @@ const FLOWER_PALETTE = [
 ];
 
 function pointInHeart(x, z, scale = 1) {
-  // Normalized heart equation (x^2 + y^2 - 1)^3 - x^2*y^3 <= 0
   const nx = x / scale;
   const nz = -z / scale;
   const a = nx * nx + nz * nz - 1;
@@ -47,59 +46,129 @@ function createCircleTexture() {
   return texture;
 }
 
-function sampleImageParticles(imageSrc, maxGrid = 76) {
+function createFlowerPetalTexture() {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const cx = size / 2;
+  const cy = size / 2;
+
+  // Soft 5-petal blossom silhouette for a lush pointillist look
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (let i = 0; i < 5; i += 1) {
+    ctx.rotate((Math.PI * 2) / 5);
+    const pg = ctx.createRadialGradient(0, -10, 1, 0, -10, 15);
+    pg.addColorStop(0, 'rgba(255,255,255,0.98)');
+    pg.addColorStop(0.6, 'rgba(255,255,255,0.78)');
+    pg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.ellipse(0, -10, 9.5, 13.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Soft glowing core fill so adjacent sprites blend smoothly
+  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 18);
+  core.addColorStop(0, 'rgba(255,255,255,0.96)');
+  core.addColorStop(0.65, 'rgba(255,255,255,0.45)');
+  core.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Samples a tight top-center square crop of the portrait using dense random
+ * jitter sampling + an organic elliptical feathered mask (no grid lines or hard box!).
+ */
+function samplePortraitPetals(imageSrc, targetCount = 14000) {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const aspect = img.width / Math.max(1, img.height);
-      let cols = maxGrid;
-      let rows = Math.round(maxGrid / aspect);
-      if (rows > maxGrid) {
-        rows = maxGrid;
-        cols = Math.round(maxGrid * aspect);
-      }
-      cols = Math.max(24, cols);
-      rows = Math.max(24, rows);
-
+      const sampleRes = 200;
       const canvas = document.createElement('canvas');
-      canvas.width = cols;
-      canvas.height = rows;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, cols, rows);
-      const { data } = ctx.getImageData(0, 0, cols, rows);
+      canvas.width = sampleRes;
+      canvas.height = sampleRes;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
+      // Tight square crop anchored slightly toward top-center so her face fills the frame
+      const cropSize = Math.min(img.width, img.height);
+      const sx = (img.width - cropSize) * 0.5;
+      const sy = Math.max(0, (img.height - cropSize) * 0.22);
+
+      // Boost contrast & saturation so eyes, brows, smile & hair pop sharply
+      ctx.filter = 'contrast(1.25) saturate(1.35) brightness(1.08)';
+      ctx.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, sampleRes, sampleRes);
+      const { data } = ctx.getImageData(0, 0, sampleRes, sampleRes);
+
+      const portraitSize = 13.4;
       const results = [];
-      const portraitHeight = 14.5;
-      const portraitWidth = portraitHeight * aspect;
+      let attempts = 0;
+      const maxAttempts = targetCount * 8;
 
-      for (let y = 0; y < rows; y += 1) {
-        for (let x = 0; x < cols; x += 1) {
-          const i = (y * cols + x) * 4;
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          const a = data[i + 3];
-          if (a < 40) continue;
+      while (results.length < targetCount && attempts < maxAttempts) {
+        attempts += 1;
 
-          // Lift dark shadows slightly so the petal portrait glows nicely at night
-          const brightness = (r + g + b) / (3 * 255);
-          if (brightness < 0.04) continue;
+        // Random continuous coordinates (eliminates rectangular grid lines!)
+        const u = Math.random();
+        const v = Math.random();
 
-          const px = (x / (cols - 1) - 0.5) * portraitWidth;
-          const py = (0.5 - y / (rows - 1)) * portraitHeight + 9.2;
-          const pz = (brightness - 0.5) * 1.4;
-
-          results.push({
-            x: px,
-            y: py,
-            z: pz,
-            r: Math.min(1, (r / 255) * 1.12 + 0.06),
-            g: Math.min(1, (g / 255) * 1.08 + 0.04),
-            b: Math.min(1, (b / 255) * 1.1 + 0.05),
-          });
+        // Organic elliptical portrait mask with feathered edge fade
+        const ex = (u - 0.5) / 0.44;
+        const ey = (v - 0.49) / 0.48;
+        const distSq = ex * ex + ey * ey;
+        if (distSq > 1.0) continue;
+        if (distSq > 0.68) {
+          const keepProb = 1 - (distSq - 0.68) / 0.32;
+          if (Math.random() > keepProb * keepProb) continue;
         }
+
+        const ix = Math.min(sampleRes - 1, Math.floor(u * sampleRes));
+        const iy = Math.min(sampleRes - 1, Math.floor(v * sampleRes));
+        const idx = (iy * sampleRes + ix) * 4;
+
+        const r = data[idx] / 255;
+        const g = data[idx + 1] / 255;
+        const b = data[idx + 2] / 255;
+        const a = data[idx + 3] / 255;
+        if (a < 0.2) continue;
+
+        // True perceptual luminance — skip only very dark background pixels
+        const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (luminance < 0.06) continue;
+
+        // Keep true RGB fidelity with subtle warm floral vibrancy
+        const wr = Math.min(1, r * 1.04 + 0.015);
+        const wg = Math.min(1, g * 1.01 + 0.005);
+        const wb = Math.min(1, b * 1.02 + 0.008);
+
+        const px = (u - 0.5) * portraitSize;
+        const py = (0.5 - v) * portraitSize + 9.2;
+        // Subtle 3D relief matching brightness so the face catches soft depth
+        const pz = (luminance - 0.45) * 1.15 + (Math.random() - 0.5) * 0.14;
+
+        // Slightly tighter, crisper petals near the face center; fuller near outer hair/edges
+        const baseSize = distSq < 0.4 ? 0.34 + Math.random() * 0.12 : 0.42 + Math.random() * 0.18;
+
+        results.push({
+          x: px,
+          y: py,
+          z: pz,
+          r: wr,
+          g: wg,
+          b: wb,
+          size: baseSize,
+        });
       }
+
       resolve(results);
     };
     img.onerror = () => resolve([]);
@@ -147,9 +216,9 @@ export default function FloatingFlowerGarden() {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#090512');
-    scene.fog = new THREE.FogExp2('#0e071a', 0.015);
+    scene.fog = new THREE.FogExp2('#0e071a', 0.013);
 
-    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 200);
     camera.position.set(0, 14, 28);
 
     const renderer = new THREE.WebGLRenderer({
@@ -157,12 +226,14 @@ export default function FloatingFlowerGarden() {
       powerPreference: 'high-performance',
       alpha: false,
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 2 : 2);
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height);
     container.appendChild(renderer.domElement);
 
     const dotTexture = createCircleTexture();
-    const disposables = [dotTexture];
+    const petalTexture = createFlowerPetalTexture();
+    const disposables = [dotTexture, petalTexture];
 
     // --- Starry Night Sky ---
     const starCount = isMobile ? 420 : 750;
@@ -374,22 +445,22 @@ export default function FloatingFlowerGarden() {
         group: b,
         leftWing,
         rightWing,
-        orbitRadius: 3 + Math.random() * 8.5,
+        orbitRadius: 4.5 + Math.random() * 8.5,
         speed: 0.25 + Math.random() * 0.32,
         phase: Math.random() * Math.PI * 2,
-        baseY: 2.2 + Math.random() * 9,
+        baseY: 2.2 + Math.random() * 11,
         flapSpeed: 10 + Math.random() * 6,
       });
     }
     scene.add(butterflyGroup);
     disposables.push(wingGeo);
 
-    // --- Morphing Hero Portrait Petals ---
-    let portraitPoints = null;
+    // --- Dense Pointillist Hero Portrait Petals (Custom ShaderMaterial) ---
     let portraitData = null;
 
     if (heroSrc) {
-      sampleImageParticles(heroSrc, isMobile ? 62 : 82).then((samples) => {
+      const photoPetals = isMobile ? 13000 : 15000;
+      samplePortraitPetals(heroSrc, photoPetals).then((samples) => {
         if (disposed || samples.length === 0) return;
 
         const count = samples.length;
@@ -397,13 +468,13 @@ export default function FloatingFlowerGarden() {
         const startPos = new Float32Array(count * 3);
         const targetPos = new Float32Array(count * 3);
         const col = new Float32Array(count * 3);
+        const sizes = new Float32Array(count);
         const delays = new Float32Array(count);
 
         for (let i = 0; i < count; i += 1) {
-          // Pick a starting point inside the heart garden
           let sx = 0;
           let sz = 0;
-          for (let tries = 0; tries < 20; tries += 1) {
+          for (let tries = 0; tries < 24; tries += 1) {
             const cx = (Math.random() - 0.5) * 20;
             const cz = (Math.random() - 0.5) * 18;
             if (pointInHeart(cx, cz, heartScale * 0.92)) {
@@ -412,7 +483,7 @@ export default function FloatingFlowerGarden() {
               break;
             }
           }
-          const sy = 0.2 + Math.random() * 0.6;
+          const sy = 0.2 + Math.random() * 0.65;
 
           startPos[i * 3] = sx;
           startPos[i * 3 + 1] = sy;
@@ -430,24 +501,53 @@ export default function FloatingFlowerGarden() {
           col[i * 3 + 1] = samples[i].g;
           col[i * 3 + 2] = samples[i].b;
 
-          delays[i] = Math.random() * 0.35;
+          sizes[i] = samples[i].size;
+          delays[i] = Math.random() * 0.34;
         }
 
         const pGeo = new THREE.BufferGeometry();
         const pAttr = new THREE.BufferAttribute(pos, 3);
         pGeo.setAttribute('position', pAttr);
-        pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        pGeo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+        pGeo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
 
-        const pMat = new THREE.PointsMaterial({
-          size: isMobile ? 0.36 : 0.33,
-          map: dotTexture,
-          vertexColors: true,
+        const pMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTexture: { value: petalTexture },
+            uPixelRatio: { value: renderer.getPixelRatio() },
+            uOpacity: { value: 0 },
+            uScaleFactor: { value: isMobile ? 390.0 : 460.0 },
+          },
+          vertexShader: `
+            attribute vec3 aColor;
+            attribute float aSize;
+            varying vec3 vColor;
+            uniform float uPixelRatio;
+            uniform float uScaleFactor;
+            void main() {
+              vColor = aColor;
+              vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+              gl_PointSize = clamp(aSize * uPixelRatio * (uScaleFactor / max(1.0, -mvPosition.z)), 2.5, 42.0);
+              gl_Position = projectionMatrix * mvPosition;
+            }
+          `,
+          fragmentShader: `
+            uniform sampler2D uTexture;
+            uniform float uOpacity;
+            varying vec3 vColor;
+            void main() {
+              vec4 tex = texture2D(uTexture, gl_PointCoord);
+              float alpha = tex.a * uOpacity;
+              if (alpha < 0.05) discard;
+              gl_FragColor = vec4(vColor, alpha);
+            }
+          `,
           transparent: true,
-          opacity: 0,
           depthWrite: false,
+          blending: THREE.NormalBlending,
         });
 
-        portraitPoints = new THREE.Points(pGeo, pMat);
+        const portraitPoints = new THREE.Points(pGeo, pMat);
         scene.add(portraitPoints);
         disposables.push(pGeo, pMat);
 
@@ -483,11 +583,18 @@ export default function FloatingFlowerGarden() {
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      const pr = Math.min(window.devicePixelRatio || 1, w < 768 ? 2 : 2);
+      renderer.setPixelRatio(pr);
       renderer.setSize(w, h);
+      if (portraitData) {
+        portraitData.material.uniforms.uPixelRatio.value = pr;
+      }
     });
     resizeObserver.observe(container);
 
     // --- Animation Loop ---
+    const settledZ = isMobile ? 22.5 : 21.0;
+
     const renderFrame = (now) => {
       if (disposed) return;
       rafId = requestAnimationFrame(renderFrame);
@@ -524,32 +631,28 @@ export default function FloatingFlowerGarden() {
         b.rightWing.rotation.y = -flap;
       });
 
-      // Animate camera spiral & petal morph
+      // Animate camera spiral & settle directly in front of her face
       if (startTimeRef.current === null) {
-        // Gentle idle orbit before scrolling in
         camera.position.set(Math.sin(globalT * 0.12) * 16, 13, 24);
         camera.lookAt(0, 1, 0);
       } else if (elapsed < 3.4) {
-        // Phase 1: Spiral gracefully over the blooming heart garden
         const p = elapsed / 3.4;
         const angle = (1 - p) * 1.3;
         const dist = 24 - p * 3;
         camera.position.set(Math.sin(angle) * dist, 15 - p * 4, Math.cos(angle) * dist);
         camera.lookAt(0, 1.5, 0);
       } else if (elapsed < 8.4) {
-        // Phase 2: Rise smoothly while petals lift off and form her portrait
         const p = easeInOutCubic((elapsed - 3.4) / 5.0);
         camera.position.set(
-          Math.sin((1 - p) * 0.6) * 4,
+          Math.sin((1 - p) * 0.5) * 3.5,
           11 - p * 1.8,
-          21 + p * 3.5
+          21 + p * (settledZ - 21)
         );
-        camera.lookAt(0, 1.5 + p * 7.6, 0);
+        camera.lookAt(0, 1.5 + p * 7.7, 0);
       } else {
-        // Phase 3: Gentle breathing float facing her portrait
-        const sway = Math.sin((elapsed - 8.4) * 0.35) * 1.8;
-        camera.position.set(sway, 9.2 + Math.cos((elapsed - 8.4) * 0.28) * 0.5, 24.5);
-        camera.lookAt(0, 9.1, 0);
+        const sway = Math.sin((elapsed - 8.4) * 0.35) * 0.85;
+        camera.position.set(sway, 9.2 + Math.cos((elapsed - 8.4) * 0.28) * 0.32, settledZ);
+        camera.lookAt(0, 9.2, 0);
       }
 
       if (portraitData) {
@@ -557,21 +660,21 @@ export default function FloatingFlowerGarden() {
         const morphDuration = 4.8;
         const rawProgress = (elapsed - morphStart) / morphDuration;
         const clamped = Math.max(0, Math.min(1, rawProgress));
-        portraitData.material.opacity = Math.min(0.98, clamped * 1.45);
+        portraitData.material.uniforms.uOpacity.value = Math.min(0.96, clamped * 1.5);
 
         if (clamped > 0) {
           const { count, pos, startPos, targetPos, delays, attr } = portraitData;
           for (let i = 0; i < count; i += 1) {
             const localT = Math.max(0, Math.min(1, (rawProgress - delays[i]) / 0.72));
             const e = easeInOutCubic(localT);
-            const swirl = (1 - e) * Math.sin(e * Math.PI * 2 + i * 0.01) * 1.6;
-            const breath = clamped >= 1 ? Math.sin(globalT * 1.1 + i * 0.02) * 0.08 : 0;
+            const swirl = (1 - e) * Math.sin(e * Math.PI * 2 + i * 0.01) * 1.8;
+            const breath = clamped >= 1 ? Math.sin(globalT * 1.05 + i * 0.015) * 0.045 : 0;
 
             pos[i * 3] = startPos[i * 3] + (targetPos[i * 3] - startPos[i * 3]) * e + swirl;
             pos[i * 3 + 1] =
               startPos[i * 3 + 1] + (targetPos[i * 3 + 1] - startPos[i * 3 + 1]) * e + breath;
             pos[i * 3 + 2] =
-              startPos[i * 3 + 2] + (targetPos[i * 3 + 2] - startPos[i * 3 + 2]) * e + swirl * 0.4;
+              startPos[i * 3 + 2] + (targetPos[i * 3 + 2] - startPos[i * 3 + 2]) * e + swirl * 0.35;
           }
           attr.needsUpdate = true;
         }
@@ -620,17 +723,14 @@ export default function FloatingFlowerGarden() {
         </h2>
       </motion.div>
 
-      {/* Responsive Three.js Glassmorphic Stage */}
       <div className="relative w-full h-[75vh] max-h-[680px] rounded-3xl overflow-hidden border border-white/15 bg-[#090512] shadow-[0_28px_80px_rgba(0,0,0,0.65),0_0_48px_rgba(224,150,134,0.18)]">
         <div ref={containerRef} className="w-full h-full" />
 
-        {/* Subtle bottom gradient for legible caption overlay */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#090512]/85 via-[#090512]/35 to-transparent"
         />
 
-        {/* Subtle caption overlay + Replay button */}
         <div className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-5 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="font-heading italic text-sm sm:text-base text-roseGold-100/95 drop-shadow text-center sm:text-left">
             he turned a whole garden into you 🦋
