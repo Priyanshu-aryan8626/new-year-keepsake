@@ -268,8 +268,8 @@ export default function PhotoMemoryGallery() {
                 className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-5 rounded-sm bg-roseGold-200/55 backdrop-blur-sm border border-white/40 shadow-sm rotate-[-2deg]"
               />
 
-              {/* Image frame */}
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[14px] bg-velvet-800">
+              {/* Image frame: zero cropping with blurred rose-tinted backdrop */}
+              <div className="relative aspect-[4/5] w-full max-w-full overflow-hidden rounded-[14px] bg-[#2a0613]">
                 {photo.isPlaceholder ? (
                   <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#3b0a1c] via-[#5a122c] to-[#260512] relative">
                     <div
@@ -291,12 +291,24 @@ export default function PhotoMemoryGallery() {
                     </span>
                   </div>
                 ) : (
-                  <img
-                    src={photo.src}
-                    alt={photo.caption}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
+                  <>
+                    <img
+                      src={photo.src}
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[#2b0613]/35"
+                    />
+                    <img
+                      src={photo.src}
+                      alt={photo.caption}
+                      loading="lazy"
+                      className="relative z-10 w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    />
+                  </>
                 )}
 
                 {/* Soft rose-gold sheen on hover */}
@@ -393,11 +405,11 @@ export default function PhotoMemoryGallery() {
               exit={{ opacity: 0, scale: 0.94, y: 10 }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative z-10 w-full max-w-2xl rounded-[28px] p-3 sm:p-4 bg-[#fdf5f3]/95 shadow-[0_30px_90px_rgba(0,0,0,0.65),0_0_60px_rgba(224,150,134,0.32)] ring-1 ring-roseGold-300/70"
+              className="relative z-10 w-fit max-w-[92vw] rounded-[28px] p-3 sm:p-4 bg-[#fdf5f3]/95 shadow-[0_30px_90px_rgba(0,0,0,0.65),0_0_60px_rgba(224,150,134,0.32)] ring-1 ring-roseGold-300/70"
             >
-              <div className="relative aspect-[4/5] sm:aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-velvet-900">
+              <div className="relative flex items-center justify-center overflow-hidden rounded-[20px] bg-[#1e040d]">
                 {activePhoto.isPlaceholder ? (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#3b0a1c] via-[#5a122c] to-[#260512] animate-ken-burns">
+                  <div className="w-[82vw] max-w-md aspect-[4/5] flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#3b0a1c] via-[#5a122c] to-[#260512] animate-ken-burns">
                     <Heart className="w-12 h-12 text-roseGold-200/90 fill-roseGold-300/25 mb-4" />
                     <p className="font-script text-5xl text-roseGold-100 mb-3">
                       {activePhoto.dateLabel}
@@ -410,7 +422,7 @@ export default function PhotoMemoryGallery() {
                   <img
                     src={activePhoto.src}
                     alt={activePhoto.caption}
-                    className="w-full h-full object-cover animate-ken-burns"
+                    className="max-h-[85vh] max-w-[92vw] w-auto h-auto object-contain rounded-[16px]"
                   />
                 )}
               </div>

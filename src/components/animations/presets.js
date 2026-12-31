@@ -1,9 +1,105 @@
 /**
- * 16 distinct New Year / aesthetic animation presets for friend cards (/card/:id).
- * Rotates automatically every 3 recipients via linkGenerator.js.
+ * Tailored Male (energetic, celebratory) and Female (warm, dreamy) presets,
+ * plus all 16 legacy presets kept intact so existing shared links continue working.
  */
+export const MALE_PRESETS = [
+  {
+    id: 'golden-cheers',
+    vibe: 'male',
+    name: 'Golden Cheers / Party Toast',
+    category: 'Boys / Male',
+    description: 'Floating golden champagne bubbles, clinking-glass sparkles, warm amber glow.',
+    bgGradient: 'linear-gradient(160deg, #171005 0%, #332208 50%, #1a1106 100%)',
+    accentColor: '#fbbf24',
+    textColor: '#fffbeb',
+    cardStyle: 'bg-[#211607]/68 border-amber-300/35 shadow-[0_24px_70px_rgba(0,0,0,0.62),0_0_44px_rgba(251,191,36,0.18)]',
+  },
+  {
+    id: 'midnight-neon',
+    vibe: 'male',
+    name: 'Midnight Neon',
+    category: 'Boys / Male',
+    description: 'Electric cyan and royal-blue light streaks with drifting bokeh sparks.',
+    bgGradient: 'linear-gradient(160deg, #04091a 0%, #091c42 52%, #060f28 100%)',
+    accentColor: '#38bdf8',
+    textColor: '#f0f9ff',
+    cardStyle: 'bg-[#081533]/68 border-sky-400/35 shadow-[0_24px_70px_rgba(0,0,0,0.66),0_0_44px_rgba(56,189,248,0.2)]',
+  },
+  {
+    id: 'emerald-aurora',
+    vibe: 'male',
+    name: 'Emerald Aurora',
+    category: 'Boys / Male',
+    description: 'Sleek teal and emerald shooting waves with crisp midnight starlight.',
+    bgGradient: 'linear-gradient(160deg, #031512 0%, #072e28 50%, #051c1d 100%)',
+    accentColor: '#34d399',
+    textColor: '#ecfdf5',
+    cardStyle: 'bg-[#062420]/65 border-emerald-400/30 shadow-[0_24px_70px_rgba(0,0,0,0.62),0_0_44px_rgba(52,211,153,0.18)]',
+  },
+  {
+    id: 'royal-fireworks',
+    vibe: 'male',
+    name: 'Royal Fireworks',
+    category: 'Boys / Male',
+    description: 'Bold gold, bronze, and midnight-blue celebratory firework bursts.',
+    bgGradient: 'linear-gradient(160deg, #060a1c 0%, #101b3d 52%, #191326 100%)',
+    accentColor: '#f59e0b',
+    textColor: '#fff7ed',
+    cardStyle: 'bg-[#0c1430]/68 border-amber-400/35 shadow-[0_24px_70px_rgba(0,0,0,0.66),0_0_44px_rgba(245,158,11,0.18)]',
+  },
+];
+
+export const FEMALE_PRESETS = [
+  {
+    id: 'rose-petals-hearts',
+    vibe: 'female',
+    name: 'Rose Petals & Hearts',
+    category: 'Girls / Female',
+    description: 'Soft floating blush hearts, drifting rose petals, and warm rose-gold glow.',
+    bgGradient: 'linear-gradient(160deg, #210712 0%, #441026 50%, #270917 100%)',
+    accentColor: '#f4a7b9',
+    textColor: '#fff1f5',
+    cardStyle: 'bg-[#300b1b]/65 border-rose-200/35 shadow-[0_24px_70px_rgba(0,0,0,0.58),0_0_44px_rgba(244,167,185,0.2)]',
+  },
+  {
+    id: 'cherry-blossom-bloom',
+    vibe: 'female',
+    name: 'Cherry Blossom Bloom',
+    category: 'Girls / Female',
+    description: 'Delicate pink sakura petals swirling gently with soft pastel shimmer.',
+    bgGradient: 'linear-gradient(160deg, #1f1021 0%, #411d38 50%, #251329 100%)',
+    accentColor: '#f9a8d4',
+    textColor: '#fdf2f8',
+    cardStyle: 'bg-[#2e1529]/62 border-pink-200/35 shadow-[0_24px_70px_rgba(0,0,0,0.58),0_0_44px_rgba(249,168,212,0.2)]',
+  },
+  {
+    id: 'lavender-dream',
+    vibe: 'female',
+    name: 'Lavender Dream',
+    category: 'Girls / Female',
+    description: 'Soft lilac sparkles, floating tiny hearts, and a dreamy violet aura.',
+    bgGradient: 'linear-gradient(160deg, #130b24 0%, #2b184b 52%, #191032 100%)',
+    accentColor: '#c4b5fd',
+    textColor: '#f5f3ff',
+    cardStyle: 'bg-[#1f1238]/65 border-violet-200/35 shadow-[0_24px_70px_rgba(0,0,0,0.6),0_0_44px_rgba(196,181,253,0.2)]',
+  },
+  {
+    id: 'golden-love-sparklers',
+    vibe: 'female',
+    name: 'Golden Love Sparklers',
+    category: 'Girls / Female',
+    description: 'Warm champagne hearts, twinkling fairy lights, and a soft peach glow.',
+    bgGradient: 'linear-gradient(160deg, #1c100c 0%, #3a2018 50%, #221310 100%)',
+    accentColor: '#fdba74',
+    textColor: '#fff7ed',
+    cardStyle: 'bg-[#2a1712]/65 border-orange-200/35 shadow-[0_24px_70px_rgba(0,0,0,0.58),0_0_44px_rgba(253,186,116,0.2)]',
+  },
+];
+
 export const ANIMATION_PRESETS = [
-  // Festive
+  ...MALE_PRESETS,
+  ...FEMALE_PRESETS,
+  // Festive (legacy)
   {
     id: 'golden-sparklers',
     name: 'Golden Sparklers',
@@ -171,6 +267,10 @@ export const ANIMATION_PRESETS = [
     cardStyle: 'bg-[#111720]/68 border-slate-300/25 shadow-[0_24px_70px_rgba(0,0,0,0.65),0_0_38px_rgba(148,163,184,0.12)]',
   },
 ];
+
+export function getPresetsByVibe(vibe) {
+  return vibe === 'female' ? FEMALE_PRESETS : MALE_PRESETS;
+}
 
 export function getPresetById(presetId) {
   return ANIMATION_PRESETS.find((preset) => preset.id === presetId) ?? ANIMATION_PRESETS[0];

@@ -11,6 +11,28 @@ function seeded(seed) {
   };
 }
 
+function HeartShapeSvg({ color }) {
+  return (
+    <svg viewBox="0 0 32 30" className="w-full h-full" fill="none" aria-hidden="true">
+      <path
+        d="M16 27.2C14.8 26.2 3 16.9 3 9.4C3 4.9 6.5 1.8 10.6 1.8C13.1 1.8 15 3.1 16 4.7C17 3.1 18.9 1.8 21.4 1.8C25.5 1.8 29 4.9 29 9.4C29 16.9 17.2 26.2 16 27.2Z"
+        fill={color}
+      />
+    </svg>
+  );
+}
+
+function RosePetalMiniSvg({ color }) {
+  return (
+    <svg viewBox="0 0 36 42" className="w-full h-full" fill="none" aria-hidden="true">
+      <path
+        d="M18 2C11 6 3 14.5 3.5 24.5C4 33 11 38.5 18 40C25 38.5 32 33 32.5 24.5C33 14.5 25 6 18 2Z"
+        fill={color}
+      />
+    </svg>
+  );
+}
+
 function SakuraPetalSvg({ color }) {
   return (
     <svg viewBox="0 0 28 28" className="w-full h-full" fill="none" aria-hidden="true">
@@ -56,12 +78,15 @@ export default function AnimationEngine({ presetId }) {
 
   // Subtle canvas-confetti bursts for festive firework / confetti presets
   useEffect(() => {
-    if (preset.id !== 'midnight-fireworks' && preset.id !== 'confetti-rain') {
+    const isFireworks =
+      preset.id === 'midnight-fireworks' || preset.id === 'royal-fireworks';
+    const isCheers = preset.id === 'golden-cheers';
+    if (!isFireworks && preset.id !== 'confetti-rain' && !isCheers) {
       return undefined;
     }
 
     const fire = () => {
-      if (preset.id === 'midnight-fireworks') {
+      if (isFireworks) {
         confetti({
           particleCount: 28,
           spread: 360,
@@ -71,7 +96,22 @@ export default function AnimationEngine({ presetId }) {
           ticks: 130,
           gravity: 0.45,
           origin: { x: 0.18 + Math.random() * 0.64, y: 0.18 + Math.random() * 0.32 },
-          colors: ['#ffd54f', '#ff8a65', '#f48fb1', '#81d4fa', '#ffffff'],
+          colors:
+            preset.id === 'royal-fireworks'
+              ? ['#f59e0b', '#fbbf24', '#d97706', '#60a5fa', '#ffffff']
+              : ['#ffd54f', '#ff8a65', '#f48fb1', '#81d4fa', '#ffffff'],
+          zIndex: 1,
+        });
+      } else if (isCheers) {
+        confetti({
+          particleCount: 12,
+          spread: 65,
+          startVelocity: 24,
+          gravity: 0.42,
+          ticks: 140,
+          scalar: 0.78,
+          origin: { x: 0.5, y: 0.35 },
+          colors: ['#fde68a', '#fbbf24', '#f59e0b', '#fffbeb'],
           zIndex: 1,
         });
       } else {
@@ -91,7 +131,7 @@ export default function AnimationEngine({ presetId }) {
     };
 
     const initialTimer = window.setTimeout(fire, 450);
-    const interval = window.setInterval(fire, preset.id === 'midnight-fireworks' ? 3200 : 1800);
+    const interval = window.setInterval(fire, isFireworks ? 3200 : isCheers ? 3600 : 1800);
     return () => {
       window.clearTimeout(initialTimer);
       window.clearInterval(interval);
@@ -120,6 +160,276 @@ export default function AnimationEngine({ presetId }) {
       className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none"
       style={{ background: preset.bgGradient }}
     >
+      {/* Golden Cheers / Party Toast (Male) */}
+      {preset.id === 'golden-cheers' && (
+        <>
+          <div
+            className="absolute inset-0 opacity-45"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 50% 85%, rgba(251,191,36,0.28), transparent 55%), radial-gradient(circle at 20% 20%, rgba(253,230,138,0.16), transparent 45%)',
+            }}
+          />
+          {particles.map((p) => (
+            <motion.span
+              key={p.id}
+              className="absolute bottom-[-36px] rounded-full border border-amber-200/60"
+              style={{
+                left: p.left,
+                width: 6 + p.size * 0.85,
+                height: 6 + p.size * 0.85,
+                background:
+                  'radial-gradient(circle at 30% 30%, rgba(255,251,235,0.65), rgba(251,191,36,0.18))',
+                boxShadow: '0 0 12px rgba(251,191,36,0.35)',
+              }}
+              animate={{
+                y: ['0vh', '-115vh'],
+                x: [0, p.driftX * 0.35, -p.driftX * 0.25],
+                opacity: [0, p.opacity + 0.15, 0],
+              }}
+              transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+            />
+          ))}
+        </>
+      )}
+
+      {/* Midnight Neon (Male) */}
+      {preset.id === 'midnight-neon' && (
+        <>
+          {particles.slice(0, 8).map((p) => (
+            <motion.span
+              key={`streak-${p.id}`}
+              className="absolute h-[2px] w-36 rounded-full"
+              style={{
+                left: `${(p.id * 14) % 90}%`,
+                top: `${(p.id * 13) % 85}%`,
+                rotate: '-24deg',
+                background:
+                  p.id % 2 === 0
+                    ? 'linear-gradient(90deg, transparent, #38bdf8, transparent)'
+                    : 'linear-gradient(90deg, transparent, #60a5fa, transparent)',
+                boxShadow: '0 0 14px rgba(56,189,248,0.75)',
+              }}
+              animate={{ x: [-140, 220], opacity: [0, 0.9, 0] }}
+              transition={{ duration: 4 + (p.id % 3), delay: p.delay, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          ))}
+          {particles.slice(0, 12).map((p) => (
+            <motion.span
+              key={`bokeh-${p.id}`}
+              className="absolute rounded-full blur-sm"
+              style={{
+                left: p.left,
+                top: p.top,
+                width: 14 + p.size * 1.4,
+                height: 14 + p.size * 1.4,
+                background: p.id % 2 === 0 ? 'rgba(56,189,248,0.22)' : 'rgba(59,130,246,0.2)',
+              }}
+              animate={{ y: [0, -24, 0], opacity: [0.2, 0.65, 0.2] }}
+              transition={{ duration: 6 + (p.id % 4), delay: p.delay, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          ))}
+        </>
+      )}
+
+      {/* Emerald Aurora (Male) */}
+      {preset.id === 'emerald-aurora' && (
+        <>
+          {[0, 1, 2].map((band) => (
+            <motion.div
+              key={band}
+              className="absolute -inset-x-1/4 h-[48vh] blur-3xl opacity-40"
+              style={{
+                top: `${band * 20}%`,
+                background:
+                  band === 0
+                    ? 'linear-gradient(90deg, transparent, #10b981, #2dd4bf, transparent)'
+                    : band === 1
+                      ? 'linear-gradient(90deg, transparent, #34d399, #0ea5e9, transparent)'
+                      : 'linear-gradient(90deg, transparent, #2dd4bf, #059669, transparent)',
+              }}
+              animate={{ x: ['-10%', '10%', '-10%'], skewY: [-3, 3, -3] }}
+              transition={{ duration: 12 + band * 4, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          ))}
+          {particles.slice(0, 16).map((p) => (
+            <motion.span
+              key={`es-${p.id}`}
+              className="absolute rounded-full bg-emerald-100"
+              style={{ left: p.left, top: p.top, width: 2.5, height: 2.5 }}
+              animate={{ opacity: [0.15, 0.9, 0.15] }}
+              transition={{ duration: 3 + (p.id % 3), delay: p.delay, repeat: Infinity }}
+            />
+          ))}
+        </>
+      )}
+
+      {/* Royal Fireworks (Male) */}
+      {preset.id === 'royal-fireworks' && (
+        <>
+          {particles.slice(0, 8).map((p) => (
+            <motion.div
+              key={`rf-${p.id}`}
+              className="absolute rounded-full border-2"
+              style={{
+                left: p.left,
+                top: p.top,
+                width: 84,
+                height: 84,
+                borderColor:
+                  p.id % 3 === 0
+                    ? 'rgba(251,191,36,0.55)'
+                    : p.id % 3 === 1
+                      ? 'rgba(217,119,6,0.5)'
+                      : 'rgba(96,165,250,0.45)',
+              }}
+              animate={{ scale: [0.1, 1.9], opacity: [0.85, 0] }}
+              transition={{ duration: 3.2, delay: p.delay, repeat: Infinity, ease: 'easeOut' }}
+            />
+          ))}
+        </>
+      )}
+
+      {/* Rose Petals & Hearts (Female) */}
+      {preset.id === 'rose-petals-hearts' && (
+        <>
+          {particles.slice(0, 12).map((p) => (
+            <motion.div
+              key={`rph-p-${p.id}`}
+              className="absolute top-[-40px]"
+              style={{ left: p.left, width: 14 + p.size * 0.65, height: 16 + p.size * 0.72 }}
+              animate={{
+                y: ['0vh', '114vh'],
+                x: [0, p.driftX * 0.7, -p.driftX * 0.4],
+                rotate: [p.rotate, p.rotate + 280],
+                opacity: [0, 0.72, 0],
+              }}
+              transition={{ duration: p.duration + 4, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+            >
+              <RosePetalMiniSvg
+                color={p.id % 2 === 0 ? 'rgba(244,167,185,0.65)' : 'rgba(219,70,110,0.55)'}
+              />
+            </motion.div>
+          ))}
+          {particles.slice(0, 9).map((p) => (
+            <motion.div
+              key={`rph-h-${p.id}`}
+              className="absolute bottom-[-40px]"
+              style={{ left: p.left, width: 14 + p.size * 0.6, height: 14 + p.size * 0.6 }}
+              animate={{
+                y: ['0vh', '-114vh'],
+                x: [0, p.driftX * 0.4],
+                opacity: [0, 0.36, 0],
+              }}
+              transition={{ duration: p.duration + 6, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+            >
+              <HeartShapeSvg color="rgba(253,220,228,0.75)" />
+            </motion.div>
+          ))}
+        </>
+      )}
+
+      {/* Cherry Blossom Bloom (Female) */}
+      {preset.id === 'cherry-blossom-bloom' && (
+        <>
+          {particles.slice(0, 18).map((p) => (
+            <motion.div
+              key={`cbb-${p.id}`}
+              className="absolute top-[-40px]"
+              style={{ left: p.left, width: 13 + p.size * 0.6, height: 13 + p.size * 0.6 }}
+              animate={{
+                y: ['0vh', '114vh'],
+                x: [0, p.driftX * 0.9, -p.driftX * 0.5],
+                rotate: [p.rotate, p.rotate + 340],
+                opacity: [0, 0.85, 0],
+              }}
+              transition={{ duration: p.duration + 3, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+            >
+              <SakuraPetalSvg color={p.id % 2 === 0 ? 'rgba(249,168,212,0.8)' : 'rgba(255,241,247,0.7)'} />
+            </motion.div>
+          ))}
+        </>
+      )}
+
+      {/* Lavender Dream (Female) */}
+      {preset.id === 'lavender-dream' && (
+        <>
+          <motion.div
+            className="absolute -top-20 left-1/4 w-[55vw] h-[55vw] rounded-full blur-[95px] opacity-25"
+            style={{ background: '#a78bfa' }}
+            animate={{ scale: [1, 1.15, 1] }}
+            transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          {particles.slice(0, 10).map((p) => (
+            <motion.div
+              key={`lav-h-${p.id}`}
+              className="absolute bottom-[-36px]"
+              style={{ left: p.left, width: 12 + p.size * 0.55, height: 12 + p.size * 0.55 }}
+              animate={{
+                y: ['0vh', '-112vh'],
+                x: [0, p.driftX * 0.35],
+                opacity: [0, 0.42, 0],
+              }}
+              transition={{ duration: p.duration + 5, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+            >
+              <HeartShapeSvg color="rgba(221,214,254,0.8)" />
+            </motion.div>
+          ))}
+          {particles.slice(0, 16).map((p) => (
+            <motion.span
+              key={`lav-s-${p.id}`}
+              className="absolute rounded-full bg-violet-100"
+              style={{
+                left: p.left,
+                top: p.top,
+                width: 3,
+                height: 3,
+                boxShadow: '0 0 10px rgba(196,181,253,0.9)',
+              }}
+              animate={{ opacity: [0.15, 0.95, 0.15], scale: [0.7, 1.4, 0.7] }}
+              transition={{ duration: 3 + (p.id % 3), delay: p.delay, repeat: Infinity }}
+            />
+          ))}
+        </>
+      )}
+
+      {/* Golden Love Sparklers (Female) */}
+      {preset.id === 'golden-love-sparklers' && (
+        <>
+          {particles.slice(0, 10).map((p) => (
+            <motion.div
+              key={`gls-h-${p.id}`}
+              className="absolute bottom-[-36px]"
+              style={{ left: p.left, width: 13 + p.size * 0.55, height: 13 + p.size * 0.55 }}
+              animate={{
+                y: ['0vh', '-112vh'],
+                x: [0, p.driftX * 0.35],
+                opacity: [0, 0.4, 0],
+              }}
+              transition={{ duration: p.duration + 5, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+            >
+              <HeartShapeSvg color="rgba(253,186,116,0.82)" />
+            </motion.div>
+          ))}
+          {particles.slice(0, 18).map((p) => (
+            <motion.span
+              key={`gls-f-${p.id}`}
+              className="absolute rounded-full"
+              style={{
+                left: p.left,
+                top: p.top,
+                width: 4,
+                height: 4,
+                background: '#fff7ed',
+                boxShadow: '0 0 14px 4px rgba(253,186,116,0.75)',
+              }}
+              animate={{ scale: [0.4, 1.5, 0.4], opacity: [0.2, 1, 0.2] }}
+              transition={{ duration: 2.6 + (p.id % 4) * 0.5, delay: p.delay, repeat: Infinity }}
+            />
+          ))}
+        </>
+      )}
+
       {/* Golden Sparklers */}
       {preset.id === 'golden-sparklers' && (
         <>

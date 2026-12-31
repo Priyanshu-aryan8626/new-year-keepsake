@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { ChevronDown, Heart, Sparkles } from 'lucide-react';
@@ -11,6 +11,15 @@ import SealedLoveLetter from '../components/sweety/SealedLoveLetter.jsx';
 import VoiceNotePlayer from '../components/sweety/VoiceNotePlayer.jsx';
 import VideoSpotlight from '../components/sweety/VideoSpotlight.jsx';
 import SweetyReplyBox from '../components/sweety/SweetyReplyBox.jsx';
+
+/**
+ * Automatically loads the first image dropped into src/assets/sweety/hero/
+ * as the top Hero Spotlight centerpiece (hidden silently if empty).
+ */
+const heroPhotoModules = import.meta.glob(
+  '../assets/sweety/hero/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}',
+  { eager: true, import: 'default' }
+);
 
 function RoseGoldDivider() {
   return (
@@ -64,6 +73,13 @@ function GlowingEmblem() {
 
 export default function SweetyPage() {
   const [isOpened, setIsOpened] = useState(false);
+
+  const heroPhotoSrc = useMemo(() => {
+    const entries = Object.entries(heroPhotoModules).sort(([a], [b]) =>
+      a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+    );
+    return entries[0]?.[1] ?? null;
+  }, []);
 
   // Lock page scroll while the opening curtain is visible
   useEffect(() => {
@@ -191,8 +207,30 @@ export default function SweetyPage() {
             initial={{ opacity: 0, y: 26 }}
             animate={isOpened ? { opacity: 1, y: 0 } : { opacity: 0, y: 26 }}
             transition={{ duration: 1.05, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl mx-auto"
+            className="max-w-3xl mx-auto w-full"
           >
+            {heroPhotoSrc && (
+              <motion.div
+                animate={{ y: [0, -7, 0] }}
+                transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+                className="relative inline-block max-w-full mb-8 sm:mb-10 p-2 sm:p-2.5 rounded-[24px] border border-roseGold-200/45 bg-[#2d0715]/55 backdrop-blur-md shadow-[0_24px_65px_rgba(0,0,0,0.6),0_0_42px_rgba(224,150,134,0.32)]"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-3 rounded-[30px] blur-2xl opacity-45 -z-10"
+                  style={{
+                    background:
+                      'radial-gradient(circle, rgba(248, 220, 214, 0.35), rgba(139, 30, 63, 0.3) 60%, transparent 80%)',
+                  }}
+                />
+                <img
+                  src={heroPhotoSrc}
+                  alt="For My Radha ji"
+                  className="block max-h-[55vh] w-auto max-w-full mx-auto object-contain rounded-2xl shadow-[inset_0_0_24px_rgba(0,0,0,0.35)]"
+                />
+              </motion.div>
+            )}
+
             <p className="inline-flex items-center gap-2 text-xs sm:text-sm uppercase tracking-[0.34em] text-roseGold-300/90 mb-5">
               <Heart className="w-3.5 h-3.5 fill-roseGold-300/70 text-roseGold-200" />
               My Forever Keepsake

@@ -14,7 +14,10 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { ANIMATION_PRESETS, getPresetById } from '../components/animations/presets.js';
+import {
+  getPresetById,
+  getPresetsByVibe,
+} from '../components/animations/presets.js';
 import {
   encodeCardData,
   getNextRotationPreset,
@@ -71,8 +74,11 @@ function compressImageFile(file) {
 export default function CreatorDashboard() {
   const fileInputRef = useRef(null);
 
+  const [vibe, setVibe] = useState('male'); // 'male' | 'female'
+  const vibePresets = getPresetsByVibe(vibe);
+
   const [rotationInfo, setRotationInfo] = useState(() =>
-    getNextRotationPreset(ANIMATION_PRESETS)
+    getNextRotationPreset(getPresetsByVibe('male'))
   );
   const [toName, setToName] = useState('');
   const [fromName, setFromName] = useState('Priyanshu');
@@ -140,6 +146,15 @@ export default function CreatorDashboard() {
     setImages((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  const handleVibeChange = (nextVibe) => {
+    setVibe(nextVibe);
+    const nextGroup = getPresetsByVibe(nextVibe);
+    const nextRotation = getNextRotationPreset(nextGroup);
+    setRotationInfo(nextRotation);
+    setSelectedPresetId(nextRotation.preset.id);
+    setIsManualOverride(false);
+  };
+
   const handlePresetChange = (e) => {
     const nextId = e.target.value;
     setSelectedPresetId(nextId);
@@ -186,7 +201,7 @@ export default function CreatorDashboard() {
     setRecentLinks(saved);
 
     incrementCardCount();
-    const updatedRotation = getNextRotationPreset(ANIMATION_PRESETS);
+    const updatedRotation = getNextRotationPreset(getPresetsByVibe(vibe));
     setRotationInfo(updatedRotation);
     setIsManualOverride(false);
   };
@@ -308,19 +323,57 @@ export default function CreatorDashboard() {
               />
             </div>
 
-            {/* Animation Override Dropdown */}
+            {/* Male / Female Vibe Pill Toggle */}
             <div>
               <label className="block text-xs uppercase tracking-[0.18em] text-slate-300 mb-2">
-                Animation Preset (16 available)
+                Card Vibe
+              </label>
+              <div
+                role="group"
+                aria-label="Choose card vibe"
+                className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-black/35 border border-white/10"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleVibeChange('male')}
+                  aria-pressed={vibe === 'male'}
+                  className={`min-h-[44px] rounded-xl text-sm font-medium transition-all ${
+                    vibe === 'male'
+                      ? 'bg-gradient-to-r from-sky-500/90 to-indigo-500/90 text-white shadow-lg shadow-sky-500/25'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  Boys / Male
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleVibeChange('female')}
+                  aria-pressed={vibe === 'female'}
+                  className={`min-h-[44px] rounded-xl text-sm font-medium transition-all ${
+                    vibe === 'female'
+                      ? 'bg-gradient-to-r from-rose-400/90 to-pink-500/90 text-white shadow-lg shadow-pink-500/25'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  Girls / Female
+                </button>
+              </div>
+            </div>
+
+            {/* Animation Override Dropdown (filtered by vibe) */}
+            <div>
+              <label className="block text-xs uppercase tracking-[0.18em] text-slate-300 mb-2">
+                Animation Preset ({vibePresets.length}{' '}
+                {vibe === 'female' ? 'female' : 'male'} presets)
               </label>
               <select
                 value={selectedPresetId}
                 onChange={handlePresetChange}
                 className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#121521] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400 transition"
               >
-                {ANIMATION_PRESETS.map((preset) => (
+                {vibePresets.map((preset) => (
                   <option key={preset.id} value={preset.id}>
-                    {preset.name} — {preset.category}
+                    {preset.name}
                   </option>
                 ))}
               </select>
