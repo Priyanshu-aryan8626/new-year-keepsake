@@ -65,6 +65,16 @@ const PLACEHOLDER_CARDS = [
   },
 ];
 
+const MEMORY_CAPTIONS = [
+  'Hamari sabse pehli photo saath mein ✨❤️',
+  'Class 12 farewell wala din — yaadgaar pal 🎓💫',
+  'Holi ke rang aur hamari hasi 🎨💖',
+  'Pune jaane se pehle wali pizza party 🍕✨',
+  '2026 ka sabse best din — Part 1 🌟❤️',
+  '2026 ka sabse best din — Part 2 😊💕',
+  '2026 ka sabse best din — Part 3 🥰✨',
+];
+
 const ROMANTIC_TILTS = [-3.2, 2.5, -2.1, 3.0, -1.8, 2.3, -2.7, 1.9];
 
 function formatCaptionFromFilename(path) {
@@ -140,7 +150,7 @@ export default function PhotoMemoryGallery() {
       id: `photo-${index}`,
       isPlaceholder: false,
       src,
-      caption: formatCaptionFromFilename(path),
+      caption: MEMORY_CAPTIONS[index] ?? formatCaptionFromFilename(path),
       dateLabel: `Memory ${index + 1}`,
       tilt: ROMANTIC_TILTS[index % ROMANTIC_TILTS.length],
     }));
