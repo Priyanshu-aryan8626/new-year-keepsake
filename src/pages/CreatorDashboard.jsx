@@ -54,6 +54,9 @@ export default function CreatorDashboard() {
   const [isManualOverride, setIsManualOverride] = useState(false);
 
   const [generatedUrl, setGeneratedUrl] = useState('');
+  const [fallbackLongUrl, setFallbackLongUrl] = useState('');
+  const [isShortening, setIsShortening] = useState(false);
+  const [shortenFailed, setShortenFailed] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
   const [formError, setFormError] = useState('');
   const [recentLinks, setRecentLinks] = useState(() => getRecentLinks());
@@ -136,7 +139,48 @@ export default function CreatorDashboard() {
     setIsManualOverride(nextId !== rotationInfo.preset.id);
   };
 
-  const handleCreateLink = (e) => {
+  const requestShortUrl = async (targetLongUrl) => {
+    setIsShortening(true);
+    setShortenFailed(false);
+    try {
+      const res = await fetch('/api/shorten', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: targetLongUrl }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.shortUrl) {
+          return { shortUrl: data.shortUrl, ok: true };
+        }
+      }
+    } catch {
+      // Fall back to long URL (e.g. local Vite dev without Vercel CLI)
+    } finally {
+      setIsShortening(false);
+    }
+    setShortenFailed(true);
+    return { shortUrl: targetLongUrl, ok: false };
+  };
+
+  const handleRetryShorten = async () => {
+    const target = fallbackLongUrl || generatedUrl;
+    if (!target) return;
+    const { shortUrl, ok } = await requestShortUrl(target);
+    if (ok) {
+      setGeneratedUrl(shortUrl);
+      const saved = saveRecentLink({
+        toName: toName.trim() || 'Card',
+        presetId: selectedPresetId,
+        presetName: activePreset.name,
+        url: shortUrl,
+        createdAt: new Date().toISOString(),
+      });
+      setRecentLinks(saved);
+    }
+  };
+
+  const handleCreateLink = async (e) => {
     e.preventDefault();
     setFormError('');
 
@@ -163,14 +207,17 @@ export default function CreatorDashboard() {
     };
 
     const encoded = encodeCardPayload(payload);
-    const fullUrl = `${window.location.origin}/card/${encoded}`;
-    setGeneratedUrl(fullUrl);
+    const longUrl = `${window.location.origin}/card/${encoded}`;
+    setFallbackLongUrl(longUrl);
+
+    const { shortUrl } = await requestShortUrl(longUrl);
+    setGeneratedUrl(shortUrl);
 
     const saved = saveRecentLink({
       toName: trimmedTo,
       presetId: selectedPresetId,
       presetName: activePreset.name,
-      url: fullUrl,
+      url: shortUrl,
       createdAt: new Date().toISOString(),
     });
     setRecentLinks(saved);
@@ -501,11 +548,20 @@ export default function CreatorDashboard() {
 
             <button
               type="submit"
-              disabled={isUploading}
+              disabled={isUploading || isShortening}
               className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-medium py-3 px-6 text-sm sm:text-base shadow-lg shadow-indigo-500/25 transition disabled:opacity-70"
             >
-              <Link2 className="w-4 h-4" />
-              Create Shareable Link
+              {isShortening ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Generating short link…</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-4 h-4" />
+                  <span>Create Shareable Link</span>
+                </>
+              )}
             </button>
 
             {/* Generated Link Panel */}
@@ -562,6 +618,27 @@ export default function CreatorDashboard() {
                       <ExternalLink className="w-4 h-4" />
                       Preview Card
                     </a>
+                    {shortenFailed && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleRetryShorten}
+                          disabled={isShortening}
+                          className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-amber-300/35 bg-amber-500/15 hover:bg-amber-500/25 text-xs sm:text-sm text-amber-100 transition disabled:opacity-60"
+                        >
+                          <Link2 className="w-3.5 h-3.5" />
+                          Shorten Link
+                        </button>
+                        <a
+                          href="https://tinyurl.com/"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="min-h-[44px] inline-flex items-center gap-1 px-2 text-xs text-slate-300 underline hover:text-white transition"
+                        >
+                          tinyurl.com
+                        </a>
+                      </>
+                    )}
                   </div>
                 </motion.div>
               )}
